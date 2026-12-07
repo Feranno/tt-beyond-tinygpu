@@ -19,7 +19,7 @@
 //
 // The host's pins change whenever the host likes, not on our clock, so each one passes through
 // two flip-flops first (a synchronizer), and the bridge acts on the edge, once.
-module tt_um_beyond_tinygpu (
+module tt_um_feranno_beyond_tinygpu (
   input  wire [7:0] ui_in,
   output wire [7:0] uo_out,
   input  wire [7:0] uio_in,
