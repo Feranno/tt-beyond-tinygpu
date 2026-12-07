@@ -66,6 +66,8 @@ jobs:
           git init -q -b tinytapeout-layout
           cp ../sub/tt_submission/*.gds . && gzip -9 *.gds
           cp ../sub/tt_submission/stats/* . 2>/dev/null || true
+          for f in ../sub/tt_submission/*; do case "$f" in *.gds) ;; *) [ -f "$f" ] && cp "$f" . && gzip -9 "$(basename "$f")";; esac; done
+          ls ../sub/tt_submission > submission-files.txt
           cp ../render/gds_render.png . 2>/dev/null || true
           echo "Layout from run ${{ github.run_id }}, commit ${{ github.sha }}" > README.md
           ls -la
