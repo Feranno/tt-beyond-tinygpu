@@ -13,5 +13,12 @@ jobs:
         with:
           submodules: recursive
 
+      # info.yaml lists src/project.v, which sv2v makes from src/sv/ (same step as the gds workflow).
+      - name: SystemVerilog to Verilog (sv2v)
+        run: |
+          curl -sSL -o /tmp/sv2v.zip https://github.com/zachjs/sv2v/releases/latest/download/sv2v-Linux.zip
+          unzip -q -o /tmp/sv2v.zip -d /tmp/sv2v
+          SV2V=/tmp/sv2v/sv2v-Linux/sv2v src/sv2v.sh
+
       - name: Build docs
         uses: TinyTapeout/tt-gds-action/docs@ttsky27a
