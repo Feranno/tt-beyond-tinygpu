@@ -1,0 +1,51 @@
+# Tiny Tapeout project information
+project:
+  title:        "beyond-tinygpu"
+  author:       "Feranno"
+  discord:      ""
+  description:  "A one-core, four-thread GPU; the host serves its memory one byte at a time over the pins"
+  language:     "SystemVerilog"
+  clock_hz:     10000000      # 10 MHz; anything up to 50 MHz should work
+
+  # How many tiles your design occupies? A single tile is about 167x108 uM.
+  tiles: "2x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
+
+  top_module:  "tt_um_beyond_tinygpu"
+
+  # src/project.v is made from src/sv/*.sv by src/sv2v.sh (the gds workflow runs it first).
+  source_files:
+    - "project.v"
+
+pinout:
+  # Inputs
+  ui[0]: "DATA_IN[0]"
+  ui[1]: "DATA_IN[1]"
+  ui[2]: "DATA_IN[2]"
+  ui[3]: "DATA_IN[3]"
+  ui[4]: "DATA_IN[4]"
+  ui[5]: "DATA_IN[5]"
+  ui[6]: "DATA_IN[6]"
+  ui[7]: "DATA_IN[7]"
+
+  # Outputs
+  uo[0]: "ADDR_OR_DATA[0]"
+  uo[1]: "ADDR_OR_DATA[1]"
+  uo[2]: "ADDR_OR_DATA[2]"
+  uo[3]: "ADDR_OR_DATA[3]"
+  uo[4]: "ADDR_OR_DATA[4]"
+  uo[5]: "ADDR_OR_DATA[5]"
+  uo[6]: "ADDR_OR_DATA[6]"
+  uo[7]: "ADDR_OR_DATA[7]"
+
+  # Bidirectional pins
+  uio[0]: "REQ (out)"
+  uio[1]: "IS_PROG (out)"
+  uio[2]: "IS_WRITE (out)"
+  uio[3]: "DONE (out)"
+  uio[4]: "START (in)"
+  uio[5]: "STROBE (in)"
+  uio[6]: "DCR_WE (in)"
+  uio[7]: "SECOND (out)"
+
+# Do not change!
+yaml_version: 6

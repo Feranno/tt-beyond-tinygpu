@@ -1,0 +1,45 @@
+name: gds
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  gds:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      # The chip tools read plain Verilog; our GPU is SystemVerilog. sv2v translates it.
+      - name: SystemVerilog to Verilog (sv2v)
+        run: |
+          curl -sSL -o /tmp/sv2v.zip https://github.com/zachjs/sv2v/releases/latest/download/sv2v-Linux.zip
+          unzip -q -o /tmp/sv2v.zip -d /tmp/sv2v
+          SV2V=/tmp/sv2v/sv2v-Linux/sv2v src/sv2v.sh
+
+      - name: Build GDS
+        uses: TinyTapeout/tt-gds-action@ttsky27a
+        with:
+          pdk: sky130A
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Run Tiny Tapeout Precheck
+        uses: TinyTapeout/tt-gds-action/precheck@ttsky27a
+
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: GL test
+        uses: TinyTapeout/tt-gds-action/gl_test@ttsky27a
