@@ -11,7 +11,7 @@ It's step 17 of the sandbox: the lessons are in `sandbox/guide/tapeout-*.md` on 
 - `src/sv/`: the GPU (copied from `solutions/rtl/` on `main`) and `tt_um_beyond_tinygpu.sv`, the
   wrapper that fits it to Tiny Tapeout's 24 pins. The host keeps the memory; see `docs/info.md`.
 - `src/sv2v.sh`: turns the SystemVerilog into `src/project.v`, which the chip tools read.
-- `info.yaml`: title, size (2x2 tiles) and pin names.
+- `info.yaml`: title, size (3x2 tiles) and pin names.
 - `test/`: cocotb tests that play the host and run matadd through the pins.
 
 ## Run the tests
