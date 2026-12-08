@@ -111,6 +111,13 @@ module sm
     assign alu_out[i] = out_i;
   end
 
+  // For the bench (see the end of the file): every warp's stage, and warp 0's values.
+  core_state_t [WARPS-1:0]      warp_state;
+  core_state_t                  core_state;
+  logic [PROGRAM_ADDR_BITS-1:0] current_pc, w0_pc;
+  logic [PROGRAM_BITS-1:0]      instruction, w0_instruction;
+  logic [T-1:0][DATA_BITS-1:0]  t0_rs, t0_rt, t0_alu, t0_lsu;
+
   // ------------------------------------------------ one context per warp
   for (genvar w = 0; w < WARPS; w++) begin : warp
     logic        wreset, wdone;
@@ -139,6 +146,7 @@ module sm
     assign execute_stage = (core_state == CORE_EXECUTE);
     assign update_stage  = (core_state == CORE_UPDATE);
     assign want_exec[w]  = (core_state == CORE_WAIT) && (lsu_busy == '0);
+    assign warp_state[w] = core_state;
     assign in_exec[w]    = execute_stage;
     assign instruction = decode_stage ? (use_pf ? pf_instr : f_instr) : ir;
     assign f_valid[w]   = fv || pf_valid;
@@ -154,6 +162,9 @@ module sm
     assign w_alu_cmp[w] = alu_cmp;
     assign w_active[w]  = active;
     assign w_math[w]    = instruction[15:12] >= 4'd2 && instruction[15:12] <= 4'd6;   // CMP ADD SUB MUL DIV
+    if (w == 0) begin : w0
+      assign w0_pc = current_pc; assign w0_instruction = instruction;
+    end
 
     // Which lanes run this instruction: all enabled lanes, or (DIVERGE) the live lanes at the lowest PC.
     for (genvar i = 0; i < T; i++) begin : mask
@@ -242,6 +253,9 @@ module sm
       assign w_rs[w][i]  = rs_data;
       assign w_rt[w][i]  = rt_data;
       assign next_pc[i]  = npc;
+      if (w == 0) begin : w0
+        assign t0_rs[i] = rs_data; assign t0_rt[i] = rt_data; assign t0_alu[i] = alu_res; assign t0_lsu[i] = lsu_out;
+      end
 
       registers #(.THREADS_PER_BLOCK(T), .THREAD_ID(i), .DATA_BITS(DATA_BITS)) registers_inst (
         .clk, .reset (wreset), .enable (active[i]), .block_id (block_id[w]),
@@ -268,24 +282,16 @@ module sm
     end
   end
 
-  // For the bench's stage timeline: every warp's stage.
-  core_state_t [WARPS-1:0] warp_state;
-  for (genvar w = 0; w < WARPS; w++) begin : ws
-    assign warp_state[w] = warp[w].core_state;
-  end
-
-  // For the bench's trace and stage counts: warp 0 under the names core.sv uses.
-  core_state_t                  core_state;
-  logic [PROGRAM_ADDR_BITS-1:0] current_pc;
-  logic [PROGRAM_BITS-1:0]      instruction;
-  assign core_state  = warp[0].core_state;
-  assign current_pc  = warp[0].current_pc;
-  assign instruction = warp[0].instruction;
+  // For the bench's trace and stage counts: warp 0 under the names core.sv uses. Plain signals,
+  // not references into the generate blocks, so synthesis tools accept them.
+  assign core_state  = core_state_t'(warp_state[0]);
+  assign current_pc  = w0_pc;
+  assign instruction = w0_instruction;
   for (genvar i = 0; i < T; i++) begin : thread
     logic [DATA_BITS-1:0] rs_data, rt_data, alu_out, lsu_out;
-    assign rs_data = warp[0].thread[i].rs_data;
-    assign rt_data = warp[0].thread[i].rt_data;
-    assign alu_out = warp[0].thread[i].alu_res;
-    assign lsu_out = warp[0].thread[i].lsu_out;
+    assign rs_data = t0_rs[i];
+    assign rt_data = t0_rt[i];
+    assign alu_out = t0_alu[i];
+    assign lsu_out = t0_lsu[i];
   end
 endmodule
