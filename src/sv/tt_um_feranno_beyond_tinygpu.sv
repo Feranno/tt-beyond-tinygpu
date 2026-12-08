@@ -32,12 +32,13 @@ module tt_um_feranno_beyond_tinygpu (
   localparam int DW = 8, AW = 8, PW = 16;
   wire reset = !rst_n;
 
-  // ---- part 1: the GPU, one core of 4 threads, one memory channel of each kind -------------
+  // ---- part 1: the GPU: one core, 2 warps of 4 threads, a 32-line instruction cache, a PC per thread,
+  //      fetch overlapped with execution; one memory channel of each kind -----------------------
   logic start, done, dcr_we;
   logic p_rv, p_rr;  logic [AW-1:0] p_ra;  logic [PW-1:0] p_rd;
   logic d_rv, d_rr, d_wv, d_wr;  logic [AW-1:0] d_ra, d_wa;  logic [DW-1:0] d_rd, d_wd;
 
-  gpu #(.NUM_CORES(1), .THREADS_PER_BLOCK(4), .DATA_BITS(DW), .DATA_ADDR_BITS(AW),
+  gpu #(.NUM_CORES(1), .THREADS_PER_BLOCK(4), .WARPS(2), .ICACHE_LINES(32), .DIVERGE(1), .PIPELINE(1), .DATA_BITS(DW), .DATA_ADDR_BITS(AW),
         .PROGRAM_ADDR_BITS(AW), .PROGRAM_BITS(PW), .DATA_CHANNELS(1), .PROGRAM_CHANNELS(1)) gpu_inst (
     .clk, .reset, .start, .done,
     .dcr_write_enable(dcr_we), .dcr_write_data(ui_in),

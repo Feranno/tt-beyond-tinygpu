@@ -71,11 +71,16 @@ module sm
   // One warp may enter EXECUTE per clock: round-robin among the warps whose operands are ready.
   logic [WARPS-1:0]  grant;
   logic [W_BITS-1:0] ptr;
-  always_comb begin
-    grant = '0;
-    for (int k = 0; k < WARPS; k++)
-      if (grant == '0 && want_exec[W_BITS'((int'(ptr) + k) % WARPS)]) grant[W_BITS'((int'(ptr) + k) % WARPS)] = 1'b1;
-  end
+  // A function in a continuous assign, not always_comb: Icarus misses changes to want_exec there,
+  // because its bits are driven from separate generate blocks.
+  function automatic logic [W_BITS:0] first_from(input logic [WARPS-1:0] want, input logic [W_BITS-1:0] from);
+    first_from = '0;
+    for (int k = WARPS - 1; k >= 0; k--)
+      if (want[(int'(from) + k) % WARPS]) first_from = {1'b1, W_BITS'((int'(from) + k) % WARPS)};
+  endfunction
+  logic [W_BITS:0] g;
+  assign g     = first_from(want_exec, ptr);
+  assign grant = g[W_BITS] ? WARPS'(1) << g[W_BITS-1:0] : '0;
   always_ff @(posedge clk) begin
     if (reset) ptr <= '0;
     else for (int w = 0; w < WARPS; w++) if (grant[w]) ptr <= W_BITS'((w + 1) % WARPS);
@@ -86,12 +91,16 @@ module sm
   logic                       x_cmp, x_any, x_math;   // x_math: the executing instruction uses the ALUs (for reports)
   logic [T-1:0]               x_en;
   logic [T-1:0][DATA_BITS-1:0] x_rs, x_rt;
-  always_comb begin
-    x_op = '0; x_cmp = 1'b0; x_en = '0; x_rs = '0; x_rt = '0; x_any = |in_exec; x_math = 1'b0;
-    for (int w = 0; w < WARPS; w++) if (in_exec[w]) begin
-      x_op = w_alu_op[w]; x_cmp = w_alu_cmp[w]; x_en = w_active[w]; x_rs = w_rs[w]; x_rt = w_rt[w]; x_math = w_math[w];
-    end
-  end
+  // At most one warp is in EXECUTE; x picks its inputs (same function, from warp 0).
+  logic [W_BITS:0] x;
+  assign x      = first_from(in_exec, '0);
+  assign x_any  = |in_exec;
+  assign x_op   = x_any ? w_alu_op[x[W_BITS-1:0]]  : '0;
+  assign x_cmp  = x_any ? w_alu_cmp[x[W_BITS-1:0]] : 1'b0;
+  assign x_en   = x_any ? w_active[x[W_BITS-1:0]]  : '0;
+  assign x_rs   = x_any ? w_rs[x[W_BITS-1:0]]      : '0;
+  assign x_rt   = x_any ? w_rt[x[W_BITS-1:0]]      : '0;
+  assign x_math = x_any ? w_math[x[W_BITS-1:0]]    : 1'b0;
   logic [T-1:0][DATA_BITS-1:0] alu_out;
   for (genvar i = 0; i < T; i++) begin : alus
     logic [DATA_BITS-1:0] out_i;

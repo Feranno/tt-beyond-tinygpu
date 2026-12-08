@@ -6,7 +6,7 @@ as the demo board's microcontroller would.
 import random
 
 import cocotb
-from tt_host import PROG, Host, matadd
+from tt_host import PROG, Host, matadd, threshold
 
 
 @cocotb.test()
@@ -32,3 +32,14 @@ async def test_matadd(dut):
     want = [x + y for x, y in zip(a, b)]
     assert h.data[16:24] == want, f"C should be {want}, got {h.data[16:24]}"
     dut._log.info(f"matadd: {h.fetches} fetches, {h.reads} loads, {h.writes} stores")
+
+
+@cocotb.test()
+async def test_threshold_diverges(dut):
+    """Pixels on both sides of 128 in every warp: each thread must follow its own side of the branch."""
+    pixels = [10, 200, 127, 128, 255, 0, 130, 90, 140, 60, 129, 3, 250, 126, 77, 180]
+    h = Host(dut, threshold(), pixels)
+    await h.reset()
+    await h.run(threads=16)
+    want = [255 if p >= 128 else 0 for p in pixels]
+    assert h.data[:16] == want, f"pixels should be {want}, got {h.data[:16]}"

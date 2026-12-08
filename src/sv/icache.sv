@@ -39,16 +39,16 @@ module icache
     logic                         hit;
 
     // Round-robin: the first warp at or after ptr that wants an instruction and isn't being answered.
-    always_comb begin
-      any = 1'b0; pick = '0;
-      for (int k = 0; k < WARPS; k++) begin
-        if (!any && f_valid[W_BITS'((int'(ptr) + k) % WARPS)] && !f_ready[W_BITS'((int'(ptr) + k) % WARPS)]) begin
-          any = 1'b1; pick = W_BITS'((int'(ptr) + k) % WARPS);
-        end
-      end
-      idx = IDX_BITS'(f_address[pick]);
-      hit = LINES > 0 && valid[idx] && tag[idx] == f_address[pick];
-    end
+    // A function in a continuous assign, not always_comb: Icarus misses changes to f_valid there,
+    // because its bits are driven from separate generate blocks.
+    function automatic logic [W_BITS:0] first_from(input logic [WARPS-1:0] want, input logic [W_BITS-1:0] from);
+      first_from = '0;
+      for (int k = WARPS - 1; k >= 0; k--)
+        if (want[(int'(from) + k) % WARPS]) first_from = {1'b1, W_BITS'((int'(from) + k) % WARPS)};
+    endfunction
+    assign {any, pick} = first_from(f_valid & ~f_ready, ptr);
+    assign idx = IDX_BITS'(f_address[pick]);
+    assign hit = LINES > 0 && valid[idx] && tag[idx] == f_address[pick];
 
     always_ff @(posedge clk) begin
       if (reset) begin

@@ -11,7 +11,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 
-SUPPORT = Path(__file__).resolve().parent / "support"   # copies of asm/assembler.py and kernels/matadd.asm
+SUPPORT = Path(__file__).resolve().parent / "support"   # copies of asm/assembler.py and kernels/matadd.asm; threshold.asm
 sys.path.insert(0, str(SUPPORT))
 from assembler import assemble  # noqa: E402
 
@@ -21,6 +21,10 @@ START, STROBE, DCR = 4, 5, 6
 
 def matadd():
     return assemble((SUPPORT / "matadd.asm").read_text())
+
+
+def threshold():
+    return assemble((SUPPORT / "threshold.asm").read_text())
 
 
 def bit(sig, k, name):

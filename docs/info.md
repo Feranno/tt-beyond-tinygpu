@@ -1,7 +1,10 @@
 ## How it works
 
-A small GPU: one core running four threads at once, each with its own ALU, 16 registers and
-load/store unit. It runs programs written for [beyond-tinygpu](https://github.com/Feranno/beyond-tinygpu)'s
+A small GPU: one core with two warps of four threads. Each thread has its own 16 registers,
+load/store unit and program counter; the two warps share the core's four ALUs, one warp per clock.
+A 32-line instruction cache sits in front of program memory, and each warp fetches its next
+instruction while the current one runs. Threads that take different sides of a branch run one
+side at a time and meet again afterwards. It runs programs written for [beyond-tinygpu](https://github.com/Feranno/beyond-tinygpu)'s
 16-bit instruction set (ADD, SUB, MUL, DIV, CMP, BRnzp, LDR, STR, CONST, RET).
 
 A chip this size has no room for memory, so the host keeps it: a 256 x 16-bit program memory and a
