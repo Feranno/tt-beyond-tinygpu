@@ -6,8 +6,8 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-# RTL tests read the SystemVerilog directly (Icarus understands it); the package comes first.
-PROJECT_SOURCES = sv/gpu_pkg.sv $(filter-out sv/gpu_pkg.sv,$(patsubst $(SRC_DIR)/%,%,$(sort $(wildcard $(SRC_DIR)/sv/*.sv))))
+# RTL tests read the SystemVerilog directly (Icarus understands it).
+PROJECT_SOURCES = $(patsubst $(SRC_DIR)/%,%,$(sort $(wildcard $(SRC_DIR)/sv/*.sv)))
 
 ifneq ($(GATES),yes)
 

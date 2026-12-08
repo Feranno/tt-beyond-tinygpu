@@ -4,5 +4,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 SV2V=${SV2V:-sv2v}
-"$SV2V" sv/gpu_pkg.sv $(ls sv/*.sv | grep -v gpu_pkg.sv) > project.v
+"$SV2V" sv/*.sv > project.v
 echo "wrote src/project.v ($(grep -c '^module' project.v) modules)"

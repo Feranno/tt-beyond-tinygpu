@@ -1,45 +1,35 @@
-// Program counter: one per thread. next_pc in EXECUTE, NZP flags in UPDATE.
-// Guide: docs/modules/pc.md
-module pc
-  import gpu_pkg::*;
-#(
-  parameter int PROGRAM_ADDR_BITS = 8,   // width of an instruction address (8 → 256 slots)
-  parameter int DATA_BITS         = 8    // width of data (for alu_out)
-) (
-  input  logic                         clk,        // clock
-  input  logic                         reset,      // 1 = next_pc and flags to 0
-  input  logic                         enable,     // 1 = this thread is in use
-  input  logic                         execute,    // core is in EXECUTE
-  input  logic                         update,     // core is in UPDATE
+// Solution: PC, parts 1-3. Passes pc_1, pc_2 and pc_3.
+module pc (
+  input  logic       clk,
+  input  logic       reset,
+  input  logic       enable,            // 1 = this thread is in use
+  input  logic       execute,           // 1 = the core is in EXECUTE
+  input  logic       update,            // 1 = the core is in UPDATE
+  input  logic [7:0] current_pc,        // the instruction running now
+  output logic [7:0] next_pc,           // the instruction to run next
 
-  // From the decoder
-  input  logic                         branch,
-  input  logic [2:0]                   nzp,        // flags this branch tests
-  input  logic [PROGRAM_ADDR_BITS-1:0] target,     // the instruction's imm8
-  input  logic                         nzp_write_enable,
+  // Part 2: saving what CMP found
+  input  logic       nzp_write_enable,  // from the decoder: 1 = this is a CMP
+  input  logic [2:0] alu_nzp,           // from this thread's ALU: {rs < rt, rs == rt, rs > rt}
+  output logic [2:0] flags,             // the saved flags
 
-  // From this thread's ALU (CMP result)
-  input  logic [DATA_BITS-1:0]         alu_out,
-
-  input  logic [PROGRAM_ADDR_BITS-1:0] current_pc, // address of the instruction running now
-  output logic [PROGRAM_ADDR_BITS-1:0] next_pc     // address of the next instruction
+  // Part 3: branches
+  input  logic       branch,            // from the decoder: 1 = this is a BRnzp
+  input  logic [2:0] nzp,               // from the decoder: which flags this branch checks
+  input  logic [7:0] target             // from the decoder: the immediate
 );
-
-  logic [2:0] nzp_flags;
-  logic       taken;
-
-  assign taken = branch && ((nzp_flags & nzp) != 3'b000);
+  logic taken;
+  assign taken = branch && ((flags & nzp) != 3'b000);
 
   always_ff @(posedge clk) begin
     if (reset) begin
-      nzp_flags <= 3'b000;
-      next_pc   <= '0;
+      next_pc <= 0;
+      flags   <= 0;
     end else if (enable) begin
       if (execute)
-        next_pc <= taken ? target : current_pc + 1'b1;
+        next_pc <= taken ? target : current_pc + 1;
       if (update && nzp_write_enable)
-        nzp_flags <= alu_out[2:0];
+        flags <= alu_nzp;
     end
   end
-
 endmodule
