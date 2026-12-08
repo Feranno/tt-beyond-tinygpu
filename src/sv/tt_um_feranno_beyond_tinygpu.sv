@@ -30,7 +30,11 @@ module tt_um_feranno_beyond_tinygpu (
   input  wire       rst_n       // 0 = reset
 );
   localparam int DW = 8, AW = 8, PW = 16;
-  wire reset = !rst_n;
+  // Reset through one flip-flop. Wired straight from the pin, rst_n would reach every flip-flop's
+  // reset before the clock does (the clock goes through a tree of buffers first), and each one would
+  // need a delay cell to meet hold time: 2,615 of them on 8x2. From a flip-flop, it travels the same tree.
+  logic reset;
+  always_ff @(posedge clk) reset <= !rst_n;
 
   // ---- part 1: the GPU, one core of 4 threads, one memory channel of each kind -------------
   logic start, done, dcr_we;
